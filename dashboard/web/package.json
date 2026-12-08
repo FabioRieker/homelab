@@ -1,0 +1,16 @@
+{
+  "name": "homelab-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "vite build"},
+  "dependencies": {
+    "@ionic/react": "9.0.15",
+    "@ionic/react-router": "9.0.15",
+    "ionicons": "8.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "^6.30.0",
+    "react-router-dom": "^6.30.0"
+  },
+  "devDependencies": {"@vitejs/plugin-react": "6.3.1", "vite": "8.4.2"}
+}

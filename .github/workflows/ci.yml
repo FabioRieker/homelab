@@ -121,11 +121,32 @@ jobs:
           sarif_file: trivy.sarif
           category: trivy
 
+  dashboard:
+    name: Dashboard image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t dashboard:ci dashboard
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: dashboard:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Smoke test
+        run: |
+          docker run -d --name dashboard -e TRUSTED='*' -p 8080:8080 dashboard:ci
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080/overview | grep -q '<div id="root">'
+          curl -fsS http://localhost:8080/api/prefs | grep -q favorites
+
   # Single required check for branch protection
   ci:
     name: CI
     if: always()
-    needs: [conventions, terraform, scripts, secrets, iac-scan]
+    needs: [conventions, terraform, scripts, secrets, iac-scan, dashboard]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
