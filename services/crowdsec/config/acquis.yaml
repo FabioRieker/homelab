@@ -1,0 +1,8 @@
+# Log sources.
+filenames: [/logs/traefik/access.log]
+labels: {type: traefik}
+---
+source: docker
+docker_host: tcp://socket-proxy:2375
+container_name: [authentik-server-1, authentik-worker-1]
+labels: {type: authentik}

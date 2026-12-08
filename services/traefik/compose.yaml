@@ -1,0 +1,54 @@
+# Reverse proxy. Joins the network of each stack, so stacks cannot see each other.
+# Reads containers through a read-only socket proxy.
+name: traefik
+services:
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    restart: unless-stopped
+    environment: {CONTAINERS: 1, POST: 0}
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    networks: [socket]
+  traefik:
+    image: traefik:v3.8.1
+    restart: unless-stopped
+    depends_on: [socket-proxy]
+    env_file: [.env]
+    ports: ["10.0.20.10:80:80", "10.0.20.10:443:443"]
+    volumes:
+      - ./traefik.yaml:/etc/traefik/traefik.yaml:ro
+      - ./dynamic:/etc/traefik/dynamic:ro
+      - ./data/acme:/acme
+      - ./data/logs:/logs
+    networks:
+      socket:
+      traefik:
+      adguard:
+      authentik:
+      vaultwarden:
+      ntfy:
+      dockge:
+      dashboard: {ipv4_address: 10.200.40.2}
+      semaphore: {aliases: [auth.example.com]}
+      monitor:
+        ipv4_address: 10.200.20.2
+        aliases:
+          - auth.example.com
+          - vault.example.com
+          - ntfy.example.com
+          - adguard.example.com
+          - traefik.example.com
+          - home.example.com
+          - dockge.example.com
+          - semaphore.example.com
+    security_opt: ["no-new-privileges:true"]
+networks:
+  socket: {name: traefik-socket, internal: true}
+  traefik: {name: traefik}
+  adguard: {external: true}
+  authentik: {external: true}
+  vaultwarden: {external: true}
+  ntfy: {external: true}
+  monitor: {external: true}
+  dockge: {external: true}
+  semaphore: {external: true}
+  dashboard: {external: true}

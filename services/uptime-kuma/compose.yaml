@@ -1,0 +1,18 @@
+# Availability checks.
+name: uptime-kuma
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13-slim
+    restart: unless-stopped
+    environment: {UPTIME_KUMA_DB_TYPE: sqlite, TZ: Europe/Madrid}
+    volumes: ["./data:/app/data"]
+    networks:
+      monitor: {ipv4_address: 10.200.20.10}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: monitor
+      traefik.http.routers.kuma.rule: Host(`status.example.com`)
+      traefik.http.routers.kuma.middlewares: internal-only@file,csp@file,authentik@file
+      traefik.http.services.kuma.loadbalancer.server.port: "3001"
+networks:
+  monitor: {external: true}

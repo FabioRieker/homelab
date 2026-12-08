@@ -1,0 +1,77 @@
+# Single sign-on as code: one group can open the dashboards. Semaphore uses OIDC.
+version: 1
+metadata:
+  name: homelab
+entries:
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers: {name: "Default - Provider authorization flow (implicit consent)"}
+      required: false
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers: {name: "Default - Provider invalidation flow"}
+      required: false
+  - model: authentik_core.group
+    id: admins
+    identifiers: {name: homelab-admin}
+  - model: authentik_core.user
+    id: admin
+    state: created
+    identifiers: {username: admin}
+    attrs:
+      name: Admin
+      email: admin@example.com
+      groups:
+        - !KeyOf admins
+        - !Find [authentik_core.group, [name, "authentik Admins"]]
+  - model: authentik_providers_proxy.proxyprovider
+    id: provider
+    identifiers: {name: homelab}
+    attrs:
+      mode: forward_domain
+      external_host: https://auth.example.com
+      cookie_domain: example.com
+      access_token_validity: hours=24
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+  - model: authentik_core.application
+    id: app
+    identifiers: {slug: homelab}
+    attrs:
+      name: Homelab dashboards
+      provider: !KeyOf provider
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers: {target: !KeyOf app, order: 0}
+    attrs: {group: !KeyOf admins}
+  - model: authentik_outposts.outpost
+    identifiers: {managed: goauthentik.io/outposts/embedded}
+    attrs:
+      providers: [!KeyOf provider]
+      config:
+        authentik_host: https://auth.example.com
+  - model: authentik_providers_oauth2.oauth2provider
+    id: semaphore
+    identifiers: {name: semaphore}
+    attrs:
+      client_type: confidential
+      client_id: semaphore
+      client_secret: !Env SEMAPHORE_OIDC_SECRET
+      grant_types: [authorization_code]
+      redirect_uris:
+        - {matching_mode: strict, url: "https://semaphore.example.com/api/auth/oidc/authentik/redirect/"}
+        - {matching_mode: strict, url: "https://semaphore.example.com/api/auth/oidc/authentik/redirect"}
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+  - model: authentik_core.application
+    id: semaphore-app
+    identifiers: {slug: semaphore}
+    attrs: {name: Semaphore, provider: !KeyOf semaphore, policy_engine_mode: any}
+  - model: authentik_policies.policybinding
+    identifiers: {target: !KeyOf semaphore-app, order: 0}
+    attrs: {group: !KeyOf admins}

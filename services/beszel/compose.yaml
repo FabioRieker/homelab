@@ -1,0 +1,47 @@
+# Metrics of every machine. Creates the shared monitoring network.
+name: beszel
+services:
+  beszel:
+    image: henrygd/beszel:0.21.2
+    restart: unless-stopped
+    environment:
+      APP_URL: https://beszel.example.com
+      USER_EMAIL: admin@example.com
+      USER_PASSWORD: ${BESZEL_PASSWORD:?}
+      TRUSTED_AUTH_HEADER: X-authentik-email
+      TRUSTED_PROXY_IPS: 10.200.20.2
+      CONTAINER_DETAILS: "false"
+    volumes:
+      - ./data/hub:/beszel_data
+      - ./config.yml:/beszel_data/config.yml:ro
+      - ./data/socket:/beszel_socket
+    networks:
+      monitor: {ipv4_address: 10.200.20.11}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: monitor
+      traefik.http.routers.beszel.rule: Host(`beszel.example.com`)
+      traefik.http.routers.beszel.middlewares: internal-only@file,csp@file,authentik@file
+      traefik.http.services.beszel.loadbalancer.server.port: "8090"
+    security_opt: ["no-new-privileges:true"]
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    restart: unless-stopped
+    environment: {CONTAINERS: 1, INFO: 1, POST: 0}
+    ports: ["127.0.0.1:2375:2375"]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+  agent:
+    image: henrygd/beszel-agent:0.21.2
+    restart: unless-stopped
+    network_mode: host
+    depends_on: [socket-proxy]
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      KEY: ${BESZEL_KEY:-}
+      DOCKER_HOST: tcp://127.0.0.1:2375
+    volumes: ["./data/socket:/beszel_socket", "./data/agent:/var/lib/beszel-agent"]
+    security_opt: ["no-new-privileges:true"]
+networks:
+  monitor:
+    name: monitor
+    ipam: {config: [{subnet: 10.200.20.0/24, ip_range: 10.200.20.128/25}]}
