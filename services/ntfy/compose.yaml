@@ -1,0 +1,43 @@
+# Push notifications. Every topic needs a user and a password.
+name: ntfy
+services:
+  ntfy:
+    image: binwiederhier/ntfy:v2.38.3
+    command: serve
+    restart: unless-stopped
+    user: "1000:1000"
+    env_file: [.env]
+    environment:
+      NTFY_BASE_URL: https://ntfy.example.com
+      NTFY_LISTEN_HTTP: ":8080"
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_ENABLE_LOGIN: "true"
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_CACHE_DURATION: 72h
+      NTFY_UPSTREAM_BASE_URL: https://ntfy.sh
+    volumes: ["./data/ntfy:/var/lib/ntfy"]
+    networks: [ntfy]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ntfy
+      traefik.http.routers.ntfy.rule: Host(`ntfy.example.com`)
+      traefik.http.routers.ntfy.middlewares: internal-only@file
+      traefik.http.services.ntfy.loadbalancer.server.port: "8080"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  funnel:
+    image: tailscale/tailscale:v1.106.4
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: ntfy
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_AUTH_ONCE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes: ["./data/tailscale:/var/lib/tailscale", "./tailscale:/config:ro"]
+    networks: [ntfy]
+    security_opt: ["no-new-privileges:true"]
+networks:
+  ntfy: {name: ntfy}

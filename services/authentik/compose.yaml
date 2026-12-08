@@ -1,0 +1,53 @@
+# Single sign-on. The database lives on an internal network and there is no Docker socket.
+name: authentik
+x-authentik: &authentik
+  image: ghcr.io/goauthentik/server:2026.11.0
+  restart: unless-stopped
+  env_file: [.env]
+  environment:
+    AUTHENTIK_POSTGRESQL__HOST: postgresql
+    AUTHENTIK_POSTGRESQL__NAME: authentik
+    AUTHENTIK_POSTGRESQL__USER: authentik
+    AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS:?}
+    AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+    AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
+    AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+  shm_size: 512mb
+  volumes:
+    - ./data/authentik:/data
+    - ./blueprints:/blueprints/homelab:ro
+  depends_on:
+    postgresql: {condition: service_healthy}
+  security_opt: ["no-new-privileges:true"]
+services:
+  postgresql:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: {POSTGRES_DB: authentik, POSTGRES_USER: authentik, POSTGRES_PASSWORD: "${PG_PASS:?}"}
+    volumes: ["./data/db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d authentik -U authentik"]
+      start_period: 20s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+  server:
+    <<: *authentik
+    command: server
+    networks:
+      backend:
+      authentik: {aliases: [authentik-server]}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: authentik
+      traefik.http.routers.authentik.rule: Host(`auth.example.com`)
+      traefik.http.routers.authentik.middlewares: internal-only@file
+      traefik.http.services.authentik.loadbalancer.server.port: "9000"
+  worker:
+    <<: *authentik
+    command: worker
+    networks: [backend]
+networks:
+  backend: {name: authentik-backend, internal: true}
+  authentik: {name: authentik}

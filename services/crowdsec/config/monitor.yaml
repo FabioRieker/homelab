@@ -1,0 +1,6 @@
+# Ignore the monitoring tools.
+name: homelab/monitor
+description: Uptime Kuma and Beszel poll every site
+whitelist:
+  reason: own monitoring
+  ip: [10.200.20.10, 10.200.20.11]

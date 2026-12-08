@@ -1,0 +1,20 @@
+# Container management. It controls Docker, so it needs single sign-on and its own login.
+name: dockge
+services:
+  dockge:
+    image: louislam/dockge:1.5.0
+    restart: unless-stopped
+    environment: {DOCKGE_STACKS_DIR: /srv/stacks, DOCKGE_ENABLE_CONSOLE: "false"}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+      - /srv/stacks:/srv/stacks
+    networks: [dockge]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dockge
+      traefik.http.routers.dockge.rule: Host(`dockge.example.com`)
+      traefik.http.routers.dockge.middlewares: internal-only@file,csp@file,authentik@file
+      traefik.http.services.dockge.loadbalancer.server.port: "5001"
+networks:
+  dockge: {name: dockge}

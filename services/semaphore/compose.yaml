@@ -1,0 +1,30 @@
+# Runs the Ansible playbooks from a web page. Credentials are encrypted at rest.
+name: semaphore
+services:
+  semaphore:
+    image: semaphoreui/semaphore:v2.20.23
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      SEMAPHORE_DB_DIALECT: sqlite
+      SEMAPHORE_ADMIN: admin
+      SEMAPHORE_ADMIN_NAME: Admin
+      SEMAPHORE_ADMIN_EMAIL: admin@example.com
+      SEMAPHORE_WEB_ROOT: https://semaphore.example.com
+      ANSIBLE_SSH_ARGS: -o UserKnownHostsFile=/ansible/known_hosts -o StrictHostKeyChecking=yes
+      ANSIBLE_HOST_KEY_CHECKING: "true"
+      TZ: Europe/Madrid
+    volumes: ["./data/db:/var/lib/semaphore", "./data/config:/etc/semaphore", "./ansible:/ansible:ro"]
+    networks:
+      semaphore: {ipv4_address: 10.200.30.10}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: semaphore
+      traefik.http.routers.semaphore.rule: Host(`semaphore.example.com`)
+      traefik.http.routers.semaphore.middlewares: internal-only@file,csp@file,authentik@file
+      traefik.http.services.semaphore.loadbalancer.server.port: "3000"
+    security_opt: ["no-new-privileges:true"]
+networks:
+  semaphore:
+    name: semaphore
+    ipam: {config: [{subnet: 10.200.30.0/24, ip_range: 10.200.30.128/25}]}

@@ -1,0 +1,5 @@
+# Alert only, no local bans.
+name: notify
+filters: ["Alert.Remediation == true"]
+notifications: [ntfy]
+on_success: break
