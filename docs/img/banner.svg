@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" role="img" aria-label="Homelab: infrastructure as code">
+<defs><radialGradient id="g" cx=".8" cy="0" r="1.2"><stop offset="0" stop-color="#2c4188"/><stop offset=".5" stop-color="#1a2751"/><stop offset="1" stop-color="#111a38"/></radialGradient></defs>
+<rect width="1280" height="360" rx="24" fill="url(#g)"/>
+<g font-family="Overpass, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#f1f4ff"><text x="70" y="112" font-size="76" font-weight="800" letter-spacing="-2">Homelab</text><text x="72" y="156" font-size="25" fill="#b7c3ea">A small private cloud, built and run as code</text></g>
+<g fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path stroke="#ff7a6b" d="M70 245H1210"/><path stroke="#4fd1b3" d="M990 -10V110L860 245"/><path stroke="#ffc857" d="M1290 90H1150L995 245"/></g>
+<g fill="#141e40" stroke="#f1f4ff" stroke-width="7"><circle cx="110" cy="245" r="15"/><circle cx="360" cy="245" r="15"/><circle cx="610" cy="245" r="15"/><circle cx="860" cy="245" r="15"/><circle cx="1110" cy="245" r="15"/></g>
+<g font-family="Overpass, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="700" fill="#f1f4ff" text-anchor="middle"><text x="110" y="300">Proxmox</text><text x="360" y="300">Terraform</text><text x="610" y="300">Ansible</text><text x="860" y="300">K3s</text><text x="1110" y="300">Argo CD</text></g>
+</svg>
