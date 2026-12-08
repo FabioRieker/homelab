@@ -13,9 +13,13 @@ permissions:
 
 jobs:
   analyze:
-    name: Analyze workflows
+    name: Analyze ${{ matrix.language }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript]
     permissions:
       contents: read
       security-events: write
@@ -25,5 +29,5 @@ jobs:
           persist-credentials: false
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          languages: actions
+          languages: ${{ matrix.language }}
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5

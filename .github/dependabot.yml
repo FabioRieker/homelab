@@ -11,3 +11,9 @@ updates:
     target-branch: develop
     schedule: {interval: weekly}
     commit-message: {prefix: "build"}
+  - package-ecosystem: npm
+    directory: /dashboard/web
+    target-branch: develop
+    schedule: {interval: weekly}
+    groups: {dashboard: {patterns: ["*"]}}
+    commit-message: {prefix: "build"}
