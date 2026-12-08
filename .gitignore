@@ -1,0 +1,13 @@
+# Private data, never committed
+*.tfvars
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+.env
+*.env
+*.pem
+*.key
+kubeconfig*
+node_modules/
+dist/

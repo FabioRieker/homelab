@@ -1,0 +1,7 @@
+#!/bin/bash
+# Blocks secrets before they reach the history.
+set -euo pipefail
+gitleaks git --pre-commit --staged --redact --no-banner
+# Optional machine-local check for private names and addresses.
+local_check="$HOME/.config/homelab/private-check"
+if [ -x "$local_check" ]; then "$local_check"; fi
