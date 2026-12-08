@@ -1,0 +1,17 @@
+# Copy this file to terraform.tfvars and fill in your own network.
+proxmox_endpoint = "https://pve.example.com:8006"
+proxmox_node     = "pve"
+ssh_public_key   = "ssh-ed25519 AAAA... your-key"
+
+network = {
+  bridge  = "vmbr1"
+  vlan    = 30
+  gateway = "10.0.30.1"
+  dns     = ["1.1.1.1"]
+}
+
+nodes = {
+  k3s-server  = { vm_id = 131, role = "server", ip = "10.0.30.11", cores = 2, memory = 4096, disk = 40 }
+  k3s-agent-1 = { vm_id = 132, role = "agent", ip = "10.0.30.21", cores = 2, memory = 3072, disk = 40 }
+  k3s-agent-2 = { vm_id = 133, role = "agent", ip = "10.0.30.22", cores = 2, memory = 3072, disk = 40 }
+}
