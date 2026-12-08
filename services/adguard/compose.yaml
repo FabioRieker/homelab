@@ -1,0 +1,24 @@
+# Internal DNS with encrypted upstreams.
+name: adguard
+services:
+  adguard:
+    image: adguard/adguardhome:v1.0.2
+    restart: unless-stopped
+    ports:
+      - "10.0.20.10:53:53/udp"
+      - "10.0.20.10:53:53/tcp"
+      - "127.0.0.1:3000:3000/tcp"
+    volumes:
+      - ./data/work:/opt/adguardhome/work
+      - ./data/conf:/opt/adguardhome/conf
+    networks: [adguard]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: adguard
+      traefik.http.routers.adguard.rule: Host(`adguard.example.com`)
+      traefik.http.routers.adguard.middlewares: internal-only@file,csp@file,authentik@file,adguard-login@file
+      traefik.http.services.adguard.loadbalancer.server.port: "3000"
+    security_opt: ["no-new-privileges:true"]
+networks:
+  adguard:
+    name: adguard

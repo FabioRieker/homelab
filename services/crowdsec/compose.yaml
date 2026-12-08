@@ -1,0 +1,33 @@
+# Detects attacks in the Traefik and Authentik logs and sends an alert. Blocking happens on the firewall.
+name: crowdsec
+services:
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.3
+    restart: unless-stopped
+    depends_on: [socket-proxy]
+    env_file: [.env]
+    environment:
+      COLLECTIONS: crowdsecurity/traefik firix/authentik
+      DISABLE_PARSERS: crowdsecurity/whitelists
+      DISABLE_SCENARIOS: crowdsecurity/http-crawl-non_statics
+      DISABLE_ONLINE_API: "true"
+      TZ: Europe/Madrid
+    volumes:
+      - ./data/db:/var/lib/crowdsec/data
+      - ./data/etc:/etc/crowdsec
+      - ./config/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      - ./config/profiles.yaml:/etc/crowdsec/profiles.yaml:ro
+      - ./config/ntfy.yaml:/etc/crowdsec/notifications/http.yaml:ro
+      - ./config/monitor.yaml:/etc/crowdsec/parsers/s02-enrich/monitor.yaml:ro
+      - ../traefik/data/logs:/logs/traefik:ro
+    networks: [socket, egress]
+    security_opt: ["no-new-privileges:true"]
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    restart: unless-stopped
+    environment: {CONTAINERS: 1, INFO: 1, EVENTS: 1, POST: 0}
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    networks: [socket]
+networks:
+  socket: {name: crowdsec-socket, internal: true}
+  egress: {name: crowdsec}
